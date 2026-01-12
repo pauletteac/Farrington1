@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Critical Care Medicine II: Cardiac Decision Scenarios</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0f1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a2234;
+            --accent-blue: #60a5fa;
+            --accent-teal: #2dd4bf;
+            --accent-coral: #fb923c;
+            --accent-red: #f87171;
+            --accent-green: #4ade80;
+            --accent-yellow: #fbbf24;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --border-subtle: rgba(255,255,255,0.12);
+            --glow-blue: rgba(96, 165, 250, 0.3);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'IBM Plex Sans', sans-serif; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; line-height: 1.6; }
+        .bg-pattern { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+        .bg-pattern::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(ellipse at 20% 30%, rgba(96, 165, 250, 0.08) 0%, transparent 50%), radial-gradient(ellipse at 80% 70%, rgba(45, 212, 191, 0.06) 0%, transparent 50%); animation: drift 20s ease-in-out infinite; }
+        @keyframes drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(2%, 3%); } }
+        .container { max-width: 900px; margin: 0 auto; padding: 2rem; position: relative; z-index: 1; }
+        header { text-align: center; padding: 3rem 0; border-bottom: 1px solid var(--border-subtle); margin-bottom: 2rem; }
+        .badge { display: inline-block; background: linear-gradient(135deg, var(--accent-blue), var(--accent-teal)); color: #0a0f1a; padding: 0.5rem 1rem; border-radius: 50px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 1.5rem; }
+        h1 { font-family: 'DM Serif Display', serif; font-size: clamp(2rem, 5vw, 3rem); font-weight: 400; margin-bottom: 0.5rem; background: linear-gradient(135deg, var(--text-primary), var(--text-secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .subtitle { color: var(--text-secondary); font-size: 1.1rem; }
+        .progress-container { background: var(--bg-card); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; border: 1px solid var(--border-subtle); }
+        .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem; }
+        .progress-label { font-size: 0.85rem; color: var(--text-secondary); font-weight: 500; }
+        .progress-stats { display: flex; gap: 1.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; }
+        .stat-optimal { color: var(--accent-green); }
+        .stat-suboptimal { color: var(--accent-yellow); }
+        .progress-bar { height: 6px; background: var(--bg-secondary); border-radius: 3px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent-blue), var(--accent-teal)); border-radius: 3px; transition: width 0.5s ease; }
+        .scenario-card { background: var(--bg-card); border-radius: 16px; padding: 2rem; border: 1px solid var(--border-subtle); margin-bottom: 2rem; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .scenario-type { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1.5rem; }
+        .scenario-type.presentation { background: rgba(96, 165, 250, 0.15); color: var(--accent-blue); }
+        .scenario-type.consequence { background: rgba(248, 113, 113, 0.15); color: var(--accent-red); }
+        .scenario-type.lab-results { background: rgba(251, 146, 60, 0.15); color: var(--accent-coral); }
+        .scenario-type.decision { background: rgba(45, 212, 191, 0.15); color: var(--accent-teal); }
+        .scenario-type.recovery { background: rgba(74, 222, 128, 0.15); color: var(--accent-green); }
+        .patient-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
+        .patient-avatar { width: 60px; height: 60px; background: linear-gradient(135deg, var(--accent-blue), var(--accent-teal)); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+        .patient-avatar.critical { background: linear-gradient(135deg, var(--accent-red), var(--accent-coral)); }
+        .patient-avatar.stable { background: linear-gradient(135deg, var(--accent-green), var(--accent-teal)); }
+        .patient-info h3 { font-family: 'DM Serif Display', serif; font-size: 1.3rem; font-weight: 400; margin-bottom: 0.25rem; }
+        .patient-info p { color: var(--text-secondary); font-size: 0.9rem; }
+        .patient-status { margin-left: auto; padding: 0.5rem 1rem; border-radius: 8px; font-size: 0.8rem; font-weight: 600; }
+        .patient-status.deteriorating { background: rgba(248, 113, 113, 0.15); color: var(--accent-red); border: 1px solid var(--accent-red); }
+        .patient-status.stable { background: rgba(74, 222, 128, 0.15); color: var(--accent-green); border: 1px solid var(--accent-green); }
+        .patient-status.guarded { background: rgba(251, 191, 36, 0.15); color: var(--accent-yellow); border: 1px solid var(--accent-yellow); }
+        .scenario-content h2 { font-family: 'DM Serif Display', serif; font-size: 1.5rem; font-weight: 400; margin-bottom: 1rem; }
+        .scenario-content p { color: var(--text-secondary); margin-bottom: 1rem; }
+        .consequence-alert { background: rgba(248, 113, 113, 0.1); border: 2px solid var(--accent-red); border-radius: 10px; padding: 1.5rem; margin: 1.5rem 0; }
+        .consequence-alert.warning { background: rgba(251, 191, 36, 0.1); border-color: var(--accent-yellow); }
+        .consequence-alert h4 { display: flex; align-items: center; gap: 0.5rem; color: var(--accent-red); font-size: 1rem; margin-bottom: 0.75rem; }
+        .consequence-alert.warning h4 { color: var(--accent-yellow); }
+        .consequence-alert p { color: var(--text-primary); margin: 0; }
+        .vitals-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+        .vital-item { background: var(--bg-secondary); padding: 1rem; border-radius: 10px; text-align: center; border: 1px solid var(--border-subtle); }
+        .vital-item.critical { border-color: var(--accent-red); border-width: 2px; background: rgba(248, 113, 113, 0.08); }
+        .vital-item.abnormal { border-color: var(--accent-coral); border-width: 2px; background: rgba(251, 146, 60, 0.08); }
+        .vital-item.normal { border-color: var(--accent-green); }
+        .vital-label { font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem; font-weight: 500; }
+        .vital-value { font-family: 'JetBrains Mono', monospace; font-size: 1.3rem; font-weight: 500; color: var(--text-primary); }
+        .vital-item.critical .vital-value { color: var(--accent-red); }
+        .vital-item.abnormal .vital-value { color: var(--accent-coral); }
+        .vital-change { font-size: 0.7rem; margin-top: 0.25rem; color: var(--accent-red); }
+        .lab-results { background: var(--bg-secondary); border-radius: 10px; padding: 1.5rem; margin: 1.5rem 0; border: 1px solid var(--border-subtle); }
+        .lab-results h4 { font-size: 0.9rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1rem; font-weight: 600; }
+        .lab-item { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; gap: 0.5rem; }
+        .lab-item:last-child { border-bottom: none; }
+        .lab-name { color: var(--text-secondary); }
+        .lab-value { font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+        .lab-value.high { color: var(--accent-coral); }
+        .lab-value.critical { color: var(--accent-red); }
+        .lab-value.normal { color: var(--accent-green); }
+        .ekg-findings { background: rgba(96, 165, 250, 0.12); border-radius: 10px; padding: 1.5rem; margin: 1.5rem 0; border-left: 4px solid var(--accent-blue); }
+        .ekg-findings h4 { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; font-weight: 600; color: var(--accent-blue); margin-bottom: 0.75rem; }
+        .ekg-findings p { color: var(--text-primary); margin: 0; }
+        .clinical-pearl { background: rgba(45, 212, 191, 0.12); border-radius: 10px; padding: 1.5rem; margin: 1.5rem 0; border-left: 4px solid var(--accent-teal); }
+        .clinical-pearl h4 { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; font-weight: 600; color: var(--accent-teal); margin-bottom: 0.75rem; }
+        .clinical-pearl p { color: var(--text-primary); margin: 0; }
+        .choices { display: flex; flex-direction: column; gap: 1rem; margin-top: 2rem; }
+        .choice-btn { background: var(--bg-secondary); border: 2px solid var(--border-subtle); border-radius: 12px; padding: 1.25rem 1.5rem; text-align: left; cursor: pointer; transition: all 0.3s ease; color: var(--text-primary); font-family: inherit; font-size: 1rem; }
+        .choice-btn:hover:not(:disabled) { border-color: var(--accent-blue); background: rgba(96, 165, 250, 0.1); transform: translateX(4px); }
+        .choice-btn:focus { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+        .choice-btn:disabled { cursor: not-allowed; }
+        .choice-letter { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; background: var(--accent-blue); color: #0a0f1a; border-radius: 6px; font-weight: 700; font-size: 0.85rem; margin-right: 1rem; }
+        .feedback { margin-top: 1.5rem; padding: 1.5rem; border-radius: 12px; }
+        .feedback.correct { background: rgba(74, 222, 128, 0.12); border: 2px solid var(--accent-green); }
+        .feedback.suboptimal { background: rgba(251, 191, 36, 0.12); border: 2px solid var(--accent-yellow); }
+        .feedback-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+        .feedback-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; color: #0a0f1a; }
+        .feedback.correct .feedback-icon { background: var(--accent-green); }
+        .feedback.suboptimal .feedback-icon { background: var(--accent-yellow); }
+        .feedback-title { font-weight: 700; font-size: 1.1rem; }
+        .feedback.correct .feedback-title { color: var(--accent-green); }
+        .feedback.suboptimal .feedback-title { color: var(--accent-yellow); }
+        .feedback p { color: var(--text-secondary); line-height: 1.7; margin: 0; }
+        .start-screen { text-align: center; padding: 3rem 1rem; }
+        .start-screen h2 { font-family: 'DM Serif Display', serif; font-size: 2rem; margin-bottom: 1.5rem; }
+        .start-screen > p { color: var(--text-secondary); max-width: 600px; margin: 0 auto 1rem; }
+        .feature-callout { background: rgba(251, 191, 36, 0.1); border: 1px solid var(--accent-yellow); border-radius: 10px; padding: 1.25rem; margin: 1.5rem auto; text-align: left; max-width: 500px; }
+        .feature-callout h4 { color: var(--accent-yellow); font-size: 0.9rem; margin-bottom: 0.5rem; }
+        .feature-callout p { color: var(--text-secondary); font-size: 0.95rem; margin: 0; }
+        .objectives-list { text-align: left; background: var(--bg-secondary); border-radius: 12px; padding: 1.5rem 2rem; margin: 2rem auto; border: 1px solid var(--border-subtle); max-width: 500px; }
+        .objectives-list h4 { color: var(--accent-teal); font-size: 0.9rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1rem; }
+        .objectives-list li { color: var(--text-secondary); margin-bottom: 0.75rem; padding-left: 0.5rem; line-height: 1.6; }
+        .start-btn { background: linear-gradient(135deg, var(--accent-blue), var(--accent-teal)); color: #0a0f1a; border: none; border-radius: 12px; padding: 1.25rem 3rem; font-family: inherit; font-size: 1.1rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease; }
+        .start-btn:hover { transform: translateY(-3px); box-shadow: 0 15px 40px var(--glow-blue); }
+        .start-btn:focus { outline: 3px solid var(--text-primary); outline-offset: 2px; }
+        .results-screen { text-align: center; padding: 3rem 1rem; }
+        .results-screen h2 { font-family: 'DM Serif Display', serif; font-size: 2rem; margin-bottom: 1rem; }
+        .score-display { font-family: 'JetBrains Mono', monospace; font-size: 4rem; background: linear-gradient(135deg, var(--accent-blue), var(--accent-teal)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin: 1rem 0; }
+        .score-breakdown { display: flex; justify-content: center; gap: 1.5rem; margin: 2rem 0; flex-wrap: wrap; }
+        .score-item { background: var(--bg-card); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border-subtle); min-width: 120px; }
+        .score-item-value { font-family: 'JetBrains Mono', monospace; font-size: 2rem; font-weight: 600; }
+        .score-item-label { color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.5rem; }
+        .path-summary { text-align: left; background: var(--bg-card); border-radius: 12px; padding: 1.5rem; margin: 2rem auto; max-width: 600px; border: 1px solid var(--border-subtle); }
+        .path-summary h4 { color: var(--text-primary); margin-bottom: 1rem; }
+        .path-item { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.75rem 0; border-bottom: 1px solid var(--border-subtle); }
+        .path-item:last-child { border-bottom: none; }
+        .path-icon { font-size: 1.2rem; }
+        .path-text { color: var(--text-secondary); font-size: 0.95rem; }
+        .path-text strong { color: var(--text-primary); }
+        .restart-btn { background: transparent; color: var(--accent-blue); border: 2px solid var(--accent-blue); border-radius: 10px; padding: 1rem 2rem; font-family: inherit; font-size: 1rem; font-weight: 600; cursor: pointer; margin-top: 2rem; transition: all 0.3s ease; }
+        .restart-btn:hover { background: var(--accent-blue); color: #0a0f1a; }
+        .restart-btn:focus { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+        .hidden { display: none !important; }
+        @media (max-width: 640px) {
+            .container { padding: 1rem; }
+            .scenario-card { padding: 1.5rem; }
+            .vitals-grid { grid-template-columns: repeat(2, 1fr); }
+            .patient-status { margin-left: 0; margin-top: 0.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-pattern"></div>
+    <div class="container">
+        <header>
+            <div class="badge">CCM II • Week 1</div>
+            <h1>Acute Cardiac Events</h1>
+            <p class="subtitle">Interactive Clinical Decision Scenario</p>
+        </header>
+        <div id="startScreen" class="start-screen">
+            <h2>Clinical Decision Simulation</h2>
+            <p>Navigate patient scenarios involving elevated troponin in the ICU. Your decisions have realistic consequences—suboptimal choices lead to patient deterioration that you must manage.</p>
+            <div class="feature-callout">
+                <h4>⚡ Branching Consequences</h4>
+                <p>Wrong decisions don't just show feedback—they create clinical complications you must handle, just like real practice.</p>
+            </div>
+            <div class="objectives-list">
+                <h4>Learning Objectives</h4>
+                <ul>
+                    <li>Differentiate ischemic vs non-ischemic troponin elevation</li>
+                    <li>Distinguish Type 1 vs Type 2 myocardial infarction</li>
+                    <li>Develop structured approach to elevated troponin in ICU</li>
+                </ul>
+            </div>
+            <button class="start-btn" onclick="startScenario()">Begin Scenario →</button>
+        </div>
+        <div id="progressContainer" class="progress-container hidden">
+            <div class="progress-header">
+                <span class="progress-label">Case Progress</span>
+                <div class="progress-stats">
+                    <span class="stat-optimal" id="optimalStat">Optimal: 0</span>
+                    <span class="stat-suboptimal" id="suboptimalStat">Suboptimal: 0</span>
+                </div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+        </div>
+        <div id="scenarioContainer" class="hidden"></div>
+        <div id="resultsScreen" class="results-screen hidden">
+            <h2>Simulation Complete</h2>
+            <div class="score-display" id="finalScore">0%</div>
+            <p style="color: var(--text-secondary);">Clinical Decision Performance</p>
+            <div class="score-breakdown">
+                <div class="score-item">
+                    <div class="score-item-value" id="optimalCount" style="color: var(--accent-green);">0</div>
+                    <div class="score-item-label">Optimal</div>
+                </div>
+                <div class="score-item">
+                    <div class="score-item-value" id="suboptimalCount" style="color: var(--accent-yellow);">0</div>
+                    <div class="score-item-label">Suboptimal</div>
+                </div>
+                <div class="score-item">
+                    <div class="score-item-value" id="totalDecisions" style="color: var(--accent-blue);">0</div>
+                    <div class="score-item-label">Total</div>
+                </div>
+            </div>
+            <div id="pathSummary" class="path-summary"></div>
+            <div id="summaryFeedback" style="max-width: 600px; margin: 2rem auto;"></div>
+            <button class="restart-btn" onclick="restartScenario()">↺ Try Again</button>
+        </div>
+    </div>
+<script>
+const state = { node: 'start', optimal: 0, suboptimal: 0, history: [], decisions: 0 };
+
+const tree = {
+    'start': {
+        type: 'presentation', label: 'Patient Presentation',
+        patient: { name: 'Mr. Johnson', info: '68-year-old male', icon: '👨‍🦳' },
+        title: 'Initial Presentation',
+        content: '<p>A 68-year-old male presents with substernal chest pain radiating to his left arm, described as "crushing," with diaphoresis and dyspnea. Symptoms began 2 hours ago at rest.</p><p><strong>PMH:</strong> HTN, T2DM, Hyperlipidemia, 40 pack-year smoking</p>',
+        vitals: { HR: ['108', 'abnormal'], BP: ['158/94', 'abnormal'], RR: ['22', 'abnormal'], SpO2: ['94%', 'abnormal'], Temp: ['98.6°F', 'normal'] },
+        question: 'What is your primary concern?',
+        choices: [
+            { text: 'Acute Coronary Syndrome (Type 1 MI)', next: 'johnson_correct', optimal: true },
+            { text: 'Pulmonary Embolism', next: 'johnson_pe_wrong', optimal: false },
+            { text: 'Type 2 MI from demand ischemia', next: 'johnson_type2_wrong', optimal: false },
+            { text: 'Takotsubo Cardiomyopathy', next: 'johnson_tako_wrong', optimal: false }
+        ]
+    },
+    'johnson_correct': {
+        type: 'lab-results', label: 'Laboratory Results',
+        patient: { name: 'Mr. Johnson', info: '68-year-old male', icon: '👨‍🦳', status: 'stable' },
+        title: 'Workup Results',
+        feedback: { type: 'correct', title: 'Correct Clinical Suspicion', text: 'Classic ACS presentation—crushing chest pain with radiation, diaphoresis, and cardiac risk factors. You order EKG and troponin stat.' },
+        content: '<p>Results are back:</p>',
+        labs: [['hs-Troponin I', '892 ng/L', 'critical'], ['BNP', '645 pg/mL', 'high'], ['Creatinine', '1.2 mg/dL', 'normal']],
+        ekg: 'ST elevation in V1-V4 with reciprocal ST depression in II, III, aVF',
+        question: 'What is the diagnosis and next step?',
+        choices: [
+            { text: 'Anterior STEMI—activate cath lab for emergent PCI', next: 'johnson_pci', optimal: true },
+            { text: 'NSTEMI—start heparin and trend troponins', next: 'johnson_nstemi_wrong', optimal: false },
+            { text: 'Get echocardiogram before deciding', next: 'johnson_echo_delay', optimal: false }
+        ]
+    },
+    'johnson_pe_wrong': {
+        type: 'consequence', label: 'Clinical Consequence',
+        patient: { name: 'Mr. Johnson', info: '68-year-old male', icon: '👨‍🦳', avatar: 'critical', status: 'deteriorating' },
+        title: 'Delayed Diagnosis',
+        alert: { type: 'error', title: '⚠️ Patient Deteriorating', text: 'While awaiting CT-PA, Mr. Johnson develops worsening chest pain and hypotension. His rhythm strip shows new ST elevations.' },
+        content: '<p>The EKG you should have prioritized shows:</p>',
+        vitals: { HR: ['118 ↑', 'critical'], BP: ['88/62 ↓', 'critical'], SpO2: ['89% ↓', 'critical'] },
+        ekg: 'ST elevation V1-V4 with new Q waves forming',
+        labs: [['Repeat Troponin', '2,450 ng/L', 'critical']],
+        question: 'Patient is now in cardiogenic shock. Next step?',
+        choices: [
+            { text: 'Emergent cath lab with mechanical support standby', next: 'johnson_salvage', optimal: true },
+            { text: 'Stabilize with pressors first', next: 'johnson_further_delay', optimal: false }
+        ]
+    },
+    'johnson_type2_wrong': {
+        type: 'consequence', label: 'Clinical Consequence',
+        patient: { name: 'Mr. Johnson', info: '68-year-old male', icon: '👨‍🦳', avatar: 'critical', status: 'deteriorating' },
+        title: 'Misclassification',
+        alert: { type: 'warning', title: '⚠️ Treatment Delay', text: 'You attributed this to demand ischemia. The EKG tech flags the tracing—there are concerning ST changes.' },
+        content: '',
+        ekg: 'ST elevation in V1-V4 (2-3mm), hyperacute T waves—this is anterior STEMI, not Type 2 MI',
+        labs: [['hs-Troponin I', '892 ng/L', 'critical']],
+        question: 'This is Type 1 MI. Time has been lost. Next step?',
+        choices: [
+            { text: 'Immediate cath lab activation', next: 'johnson_delayed_pci', optimal: true },
+            { text: 'Start medical therapy first', next: 'johnson_medical_wrong', optimal: false }
+        ]
+    },
+    'johnson_tako_wrong': {
+        type: 'consequence', label: 'Clinical Consequence',
+        patient: { name: 'Mr. Johnson', info: '68-year-old male', icon: '👨‍🦳', avatar: 'critical', status: 'deteriorating' },
+        title: 'Incorrect Diagnosis',
+        alert: { type: 'error', title: '⚠️ Critical Misdiagnosis', text: 'Takotsubo typically occurs in post-menopausal women after stress, with modest troponin. This 68M with risk factors and crushing chest pain does not fit.' },
+        content: '',
+        ekg: 'Anterior STEMI: ST elevation V1-V4. This is acute coronary occlusion.',
+        question: 'This is STEMI. Correct management?',
+        choices: [
+            { text: 'Activate cath lab immediately', next: 'johnson_delayed_pci', optimal: true },
+            { text: 'Get echo to confirm first', next: 'johnson_echo_delay', optimal: false }
+        ]
+    },
+    'johnson_pci': {
+        type: 'recovery', label: 'Optimal Outcome',
+        patient: { name: 'Mr. Johnson', info: '68-year-old male', icon: '👨‍🦳', avatar: 'stable', status: 'stable' },
+        title: 'Successful Intervention',
+        feedback: { type: 'correct', title: 'Excellent Decision-Making', text: 'You identified STEMI and activated cath lab immediately. Door-to-balloon: 58 minutes.' },
+        content: '<p><strong>Cath findings:</strong> 100% proximal LAD occlusion. Successful PCI with DES. TIMI 3 flow restored.</p><p><strong>Post-PCI:</strong> Hemodynamically stable. Peak troponin 4,200 ng/L. EF 40%.</p>',
+        pearl: 'Time is myocardium. Every 30-minute delay increases STEMI mortality ~7.5%.',
+        question: 'Continue to next patient?',
+        choices: [{ text: 'Next Case →', next: 'chen_start', optimal: true }]
+    },
+    'johnson_nstemi_wrong': {
+        type: 'consequence', label: 'Critical Error',
+        patient: { name: 'Mr. Johnson', info: '68-year-old male', icon: '👨‍🦳', avatar: 'critical', status: 'deteriorating' },
+        title: 'STEMI Misclassified',
+        alert: { type: 'error', title: '🚨 ST Elevation Missed', text: 'The EKG showed ST ELEVATION—this is STEMI, not NSTEMI. During your delay, the patient develops VT.' },
+        content: '<p>Code Blue called. After cardioversion, patient is in cardiogenic shock:</p>',
+        vitals: { HR: ['124', 'critical'], BP: ['76/50', 'critical'], SpO2: ['84%', 'critical'] },
+        question: 'Patient critically unstable. Action?',
+        choices: [
+            { text: 'Emergent cath with mechanical support', next: 'johnson_salvage', optimal: true },
+            { text: 'Stabilize with pressors first', next: 'johnson_death', optimal: false }
+        ]
+    },
+    'johnson_echo_delay': {
+        type: 'consequence', label: 'Delayed Care',
+        patient: { name: 'Mr. Johnson', info: '68-year-old male', icon: '👨‍🦳', status: 'guarded' },
+        title: 'Unnecessary Delay',
+        alert: { type: 'warning', title: '⚠️ Time Lost', text: 'In STEMI, echo should not delay reperfusion. 25 more minutes passed while anterior wall continues to infarct.' },
+        content: '<p>Echo shows anterior akinesis—but you knew this from EKG showing V1-V4 ST elevation (LAD territory).</p>',
+        question: 'Recognize the error:',
+        choices: [{ text: 'Activate cath lab now—no more delays', next: 'johnson_delayed_pci', optimal: true }]
+    },
+    'johnson_salvage': {
+        type: 'recovery', label: 'Salvage',
+        patient: { name: 'Mr. Johnson', info: '68-year-old male', icon: '👨‍🦳', status: 'guarded' },
+        title: 'Critical Save Attempted',
+        feedback: { type: 'suboptimal', title: 'Survived—With Morbidity', text: 'Patient survived with mechanical support. Extensive delay resulted in EF 20%, requiring ICD.' },
+        content: '<p>This outcome was preventable with earlier STEMI recognition.</p>',
+        pearl: 'In STEMI, there is no "stabilizing first." Reperfusion IS the treatment.',
+        question: 'Continue:',
+        choices: [{ text: 'Next Case →', next: 'chen_start', optimal: true }]
+    },
+    'johnson_further_delay': {
+        type: 'consequence', label: 'Critical Deterioration',
+        patient: { name: 'Mr. Johnson', info: '68-year-old male', icon: '👨‍🦳', avatar: 'critical', status: 'deteriorating' },
+        title: 'Further Delay',
+        alert: { type: 'error', title: '🚨 Patient Crashing', text: 'Pressors alone cannot save cardiogenic shock from STEMI. Patient arrests.' },
+        content: '<p>Code Blue. ROSC after 4 min CPR. Now intubated, acidotic.</p>',
+        question: 'No more time:',
+        choices: [{ text: 'Emergent cath NOW', next: 'johnson_salvage', optimal: true }]
+    },
+    'johnson_delayed_pci': {
+        type: 'recovery', label: 'Delayed Outcome',
+        patient: { name: 'Mr. Johnson', info: '68-year-old male', icon: '👨‍🦳', status: 'guarded' },
+        title: 'PCI After Delay',
+        feedback: { type: 'suboptimal', title: 'Better Late Than Never', text: 'PCI successful but door-to-balloon 94 minutes. EF 32%.' },
+        pearl: 'Echo does not change STEMI management. ST elevation + symptoms = cath lab.',
+        question: 'Continue:',
+        choices: [{ text: 'Next Case →', next: 'chen_start', optimal: true }]
+    },
+    'johnson_medical_wrong': {
+        type: 'consequence', label: 'Critical Error',
+        patient: { name: 'Mr. Johnson', info: '68-year-old male', icon: '👨‍🦳', avatar: 'critical', status: 'deteriorating' },
+        title: 'Wrong Approach',
+        alert: { type: 'error', title: '🚨 Medical Therapy in STEMI', text: 'STEMI requires mechanical reperfusion. Infarct expands while you titrate medications.' },
+        vitals: { BP: ['84/58', 'critical'], SpO2: ['86%', 'critical'] },
+        question: 'Patient decompensating:',
+        choices: [{ text: 'Emergent cath lab', next: 'johnson_salvage', optimal: true }]
+    },
+    'johnson_death': {
+        type: 'consequence', label: 'Fatal Outcome',
+        patient: { name: 'Mr. Johnson', info: '68-year-old male', icon: '👨‍🦳', avatar: 'critical', status: 'deteriorating' },
+        title: 'Patient Death',
+        alert: { type: 'error', title: '💔 Patient Expired', text: 'Without revascularization, refractory VF. Resuscitation unsuccessful.' },
+        content: '<p>This was preventable. STEMI in cardiogenic shock requires emergent revascularization.</p>',
+        pearl: 'In cardiogenic shock from MI, the cath lab IS the resuscitation.',
+        question: 'Reflect and continue:',
+        choices: [{ text: 'Next Case →', next: 'chen_start', optimal: true }]
+    },
+    'chen_start': {
+        type: 'presentation', label: 'New Patient',
+        patient: { name: 'Mrs. Chen', info: '54-year-old female', icon: '👩' },
+        title: 'Second Patient',
+        content: '<p>54F in MICU, admitted 3 days ago for pneumonia with sepsis, on norepinephrine. Routine labs show elevated troponin.</p><p><strong>She denies chest pain.</strong> Reports feeling "generally unwell."</p><p><strong>PMH:</strong> No cardiac history, non-smoker</p>',
+        vitals: { HR: ['118', 'abnormal'], BP: ['92/58', 'critical'], RR: ['24', 'abnormal'], SpO2: ['91%', 'abnormal'], Temp: ['101.8°F', 'abnormal'] },
+        labs: [['hs-Troponin I', '156 ng/L', 'high'], ['WBC', '18.4 K/uL', 'high'], ['Lactate', '3.2 mmol/L', 'high'], ['Procalcitonin', '8.4 ng/mL', 'critical']],
+        question: 'Most likely cause of troponin elevation?',
+        choices: [
+            { text: 'Type 2 MI / Sepsis-related injury—treat sepsis', next: 'chen_correct', optimal: true },
+            { text: 'Type 1 MI—start heparin and DAPT', next: 'chen_anticoag_wrong', optimal: false },
+            { text: 'Demand ischemia—emergent cath consult', next: 'chen_cath_wrong', optimal: false }
+        ]
+    },
+    'chen_correct': {
+        type: 'decision', label: 'Management Decision',
+        patient: { name: 'Mrs. Chen', info: '54-year-old female', icon: '👩', status: 'guarded' },
+        title: 'Appropriate Recognition',
+        feedback: { type: 'correct', title: 'Correct Interpretation', text: 'Sepsis with hypotension and tachycardia creates supply-demand mismatch. Modest troponin without chest pain or ischemic symptoms = Type 2 MI. Treatment is treating sepsis.' },
+        content: '',
+        ekg: 'Sinus tachycardia at 118. No ischemic changes.',
+        question: 'Management approach?',
+        choices: [
+            { text: 'Aggressive sepsis bundle, trend troponin', next: 'chen_optimal', optimal: true },
+            { text: 'Add aspirin "just in case"', next: 'chen_aspirin_wrong', optimal: false }
+        ]
+    },
+    'chen_anticoag_wrong': {
+        type: 'consequence', label: 'Adverse Event',
+        patient: { name: 'Mrs. Chen', info: '54-year-old female', icon: '👩', avatar: 'critical', status: 'deteriorating' },
+        title: 'Bleeding Complication',
+        alert: { type: 'error', title: '🩸 Major Bleeding', text: 'You started heparin/DAPT. Six hours later, Hgb drops 11.2→7.8. Large retroperitoneal hematoma from recent central line.' },
+        vitals: { HR: ['134', 'critical'], BP: ['78/52', 'critical'] },
+        labs: [['Hemoglobin', '7.8 g/dL', 'critical']],
+        question: 'How to manage this complication?',
+        choices: [
+            { text: 'Stop anticoagulation, transfuse, refocus on sepsis', next: 'chen_recovery', optimal: true },
+            { text: 'Continue anticoagulation—might be ACS', next: 'chen_continued_bleed', optimal: false }
+        ]
+    },
+    'chen_cath_wrong': {
+        type: 'consequence', label: 'Resource Misuse',
+        patient: { name: 'Mrs. Chen', info: '54-year-old female', icon: '👩', status: 'guarded' },
+        title: 'Unnecessary Cath Consult',
+        alert: { type: 'warning', title: '⚠️ Inappropriate Activation', text: 'Interventional cardiology declines: "Septic patient with demand physiology. No ischemic symptoms, no ST changes. This is not ACS."' },
+        content: '<p>Type 2 MI from sepsis does not benefit from cath. Treatment is treating sepsis.</p>',
+        question: 'Redirect management:',
+        choices: [{ text: 'Focus on sepsis management', next: 'chen_redirected', optimal: true }]
+    },
+    'chen_optimal': {
+        type: 'recovery', label: 'Optimal Outcome',
+        patient: { name: 'Mrs. Chen', info: '54-year-old female', icon: '👩', avatar: 'stable', status: 'stable' },
+        title: 'Successful Management',
+        feedback: { type: 'correct', title: 'Excellent Management', text: 'Treating sepsis was the priority. As sepsis resolved, myocardial injury resolved.' },
+        content: '<p><strong>Course:</strong> Day 2: Lactate normalizing. Day 3: Troponin trending down. Day 5: Off pressors. Discharge: Troponin normal.</p>',
+        pearl: '"Treat the patient, not the troponin." In sepsis, troponin reflects illness severity.',
+        question: 'Continue to final case:',
+        choices: [{ text: 'Next Case →', next: 'rodriguez_start', optimal: true }]
+    },
+    'chen_aspirin_wrong': {
+        type: 'consequence', label: 'Suboptimal',
+        patient: { name: 'Mrs. Chen', info: '54-year-old female', icon: '👩', status: 'guarded' },
+        title: 'Unnecessary Medication',
+        alert: { type: 'warning', title: '⚠️ Unindicated Aspirin', text: 'Adding aspirin without Type 1 MI evidence adds bleeding risk. Patient develops minor GI bleeding.' },
+        content: '<p>Sepsis eventually controlled, but you added a complication.</p>',
+        question: 'Continue:',
+        choices: [{ text: 'Next Case →', next: 'rodriguez_start', optimal: true }]
+    },
+    'chen_recovery': {
+        type: 'recovery', label: 'Complication Managed',
+        patient: { name: 'Mrs. Chen', info: '54-year-old female', icon: '👩', status: 'guarded' },
+        title: 'Recovery from Bleed',
+        feedback: { type: 'suboptimal', title: 'Complication Managed', text: 'Bleeding controlled. Prolonged ICU stay from this preventable complication.' },
+        pearl: 'Before ACS therapy, ask: Is there evidence of plaque rupture? Or is this demand ischemia?',
+        question: 'Continue:',
+        choices: [{ text: 'Next Case →', next: 'rodriguez_start', optimal: true }]
+    },
+    'chen_continued_bleed': {
+        type: 'consequence', label: 'Critical Error',
+        patient: { name: 'Mrs. Chen', info: '54-year-old female', icon: '👩', avatar: 'critical', status: 'deteriorating' },
+        title: 'Continued Bleeding',
+        alert: { type: 'error', title: '🚨 Life-Threatening Hemorrhage', text: 'Hematoma expands. Hgb 5.8. Massive transfusion and emergent IR required.' },
+        content: '<p>She survives but requires prolonged ICU care. Entirely iatrogenic.</p>',
+        question: 'Learn and continue:',
+        choices: [{ text: 'Next Case →', next: 'rodriguez_start', optimal: true }]
+    },
+    'chen_redirected': {
+        type: 'recovery', label: 'Redirected',
+        patient: { name: 'Mrs. Chen', info: '54-year-old female', icon: '👩', status: 'guarded' },
+        title: 'Back on Track',
+        feedback: { type: 'suboptimal', title: 'Appropriate Redirect', text: 'After cardiology input, you refocused on sepsis. Patient recovered.' },
+        content: '<p>Troponin elevation in sepsis is common (~60% of patients). It indicates severity, not need for ACS therapy.</p>',
+        question: 'Continue:',
+        choices: [{ text: 'Final Case →', next: 'rodriguez_start', optimal: true }]
+    },
+    'rodriguez_start': {
+        type: 'presentation', label: 'New Patient',
+        patient: { name: 'Ms. Rodriguez', info: '45-year-old female', icon: '👩' },
+        title: 'Third Patient',
+        content: '<p>45F with acute pleuritic chest pain, dyspnea, hemoptysis. Returned from international flight 3 days ago. Right calf swelling and tenderness.</p><p><strong>PMH:</strong> OCP use, no cardiac/pulmonary disease</p>',
+        vitals: { HR: ['122', 'critical'], BP: ['104/72', 'normal'], RR: ['28', 'critical'], SpO2: ['88%', 'critical'] },
+        labs: [['hs-Troponin I', '245 ng/L', 'high'], ['D-dimer', '>5000 ng/mL', 'critical'], ['BNP', '892 pg/mL', 'critical']],
+        ekg: 'Sinus tachycardia. S1Q3T3 pattern. Right axis deviation. T-wave inversions V1-V3.',
+        question: 'Most likely diagnosis?',
+        choices: [
+            { text: 'Pulmonary embolism—troponin indicates RV strain', next: 'rodriguez_correct', optimal: true },
+            { text: 'Anterior NSTEMI—troponin and anterior T-wave inversions', next: 'rodriguez_nstemi_wrong', optimal: false },
+            { text: 'Myocarditis—young woman with troponin elevation', next: 'rodriguez_myocarditis_wrong', optimal: false }
+        ]
+    },
+    'rodriguez_correct': {
+        type: 'decision', label: 'Risk Stratification',
+        patient: { name: 'Ms. Rodriguez', info: '45-year-old female', icon: '👩', status: 'guarded' },
+        title: 'PE Confirmed',
+        feedback: { type: 'correct', title: 'Excellent Pattern Recognition', text: 'Classic PE: pleuritic pain, dyspnea, hemoptysis, flight, DVT, OCP. S1Q3T3 reflects RV strain. Troponin indicates severity.' },
+        content: '<p><strong>CT-PA:</strong> Bilateral PE with saddle embolus. RV:LV ratio 1.4.</p><p>This is intermediate-high risk (submassive) PE.</p>',
+        question: 'Management?',
+        choices: [
+            { text: 'Anticoagulation, ICU monitoring, lytics if deteriorates', next: 'rodriguez_optimal', optimal: true },
+            { text: 'Immediate systemic thrombolytics', next: 'rodriguez_lytics_wrong', optimal: false },
+            { text: 'Anticoagulation only, transfer to floor', next: 'rodriguez_undertreat', optimal: false }
+        ]
+    },
+    'rodriguez_nstemi_wrong': {
+        type: 'consequence', label: 'Misdiagnosis',
+        patient: { name: 'Ms. Rodriguez', info: '45-year-old female', icon: '👩', avatar: 'critical', status: 'deteriorating' },
+        title: 'PE Missed',
+        alert: { type: 'error', title: '🚨 Critical Misdiagnosis', text: 'You started ACS treatment. Hours later, patient becomes hypotensive and hypoxic. The actual diagnosis—massive PE—has progressed.' },
+        vitals: { HR: ['142', 'critical'], BP: ['76/50', 'critical'], SpO2: ['79%', 'critical'] },
+        content: '<p>The presentation was classic PE: pleuritic pain, hemoptysis, DVT, flight, OCP. T-wave inversions in V1-V3 are from RV strain, not LAD.</p>',
+        question: 'Now in obstructive shock. Action?',
+        choices: [
+            { text: 'Emergent thrombolytics or catheter-directed therapy', next: 'rodriguez_salvage', optimal: true },
+            { text: 'Continue ACS management', next: 'rodriguez_death', optimal: false }
+        ]
+    },
+    'rodriguez_myocarditis_wrong': {
+        type: 'consequence', label: 'Delayed Diagnosis',
+        patient: { name: 'Ms. Rodriguez', info: '45-year-old female', icon: '👩', avatar: 'critical', status: 'deteriorating' },
+        title: 'Wrong Diagnosis',
+        alert: { type: 'warning', title: '⚠️ PE Missed', text: 'Myocarditis does not present with pleuritic pain, hemoptysis, DVT, and massive D-dimer. Patient worsens.' },
+        vitals: { BP: ['88/58', 'critical'], SpO2: ['82%', 'critical'] },
+        question: 'Correct course:',
+        choices: [{ text: 'CT-PA, prepare for thrombolytics if shock', next: 'rodriguez_late', optimal: true }]
+    },
+    'rodriguez_optimal': {
+        type: 'recovery', label: 'Optimal Outcome',
+        patient: { name: 'Ms. Rodriguez', info: '45-year-old female', icon: '👩', avatar: 'stable', status: 'stable' },
+        title: 'Appropriate PE Management',
+        feedback: { type: 'correct', title: 'Excellent Risk Stratification', text: 'Intermediate-high risk PE warrants ICU and anticoagulation, with lytics reserved for deterioration.' },
+        content: '<p><strong>Course:</strong> Anticoagulation initiated. ICU monitoring. RV function improved 48h. Troponin trended down. Discharged on DOAC.</p>',
+        pearl: 'In PE, troponin indicates RV injury and severity—not indication for ACS therapy.',
+        question: 'Complete simulation:',
+        choices: [{ text: 'View Summary →', next: 'summary', optimal: true }]
+    },
+    'rodriguez_lytics_wrong': {
+        type: 'consequence', label: 'Complication',
+        patient: { name: 'Ms. Rodriguez', info: '45-year-old female', icon: '👩', status: 'guarded' },
+        title: 'Thrombolytic Complication',
+        alert: { type: 'warning', title: '⚠️ Bleeding Complication', text: 'Systemic lytics carry bleeding risk. For hemodynamically stable PE, not first-line. Patient develops hemothorax requiring chest tube.' },
+        content: '<p>She survives with complicated course. Reserve lytics for hemodynamic instability.</p>',
+        question: 'Complete:',
+        choices: [{ text: 'View Summary →', next: 'summary', optimal: true }]
+    },
+    'rodriguez_undertreat': {
+        type: 'consequence', label: 'Deterioration',
+        patient: { name: 'Ms. Rodriguez', info: '45-year-old female', icon: '👩', avatar: 'critical', status: 'deteriorating' },
+        title: 'Undertreated High-Risk PE',
+        alert: { type: 'error', title: '🚨 Deterioration', text: 'This was intermediate-high risk PE. On the floor, early deterioration was missed. Now hypotensive.' },
+        vitals: { HR: ['138', 'critical'], BP: ['82/54', 'critical'], SpO2: ['84%', 'critical'] },
+        question: 'Needs rescue:',
+        choices: [{ text: 'ICU transfer, catheter-directed therapy', next: 'rodriguez_rescue', optimal: true }]
+    },
+    'rodriguez_salvage': {
+        type: 'recovery', label: 'Salvage',
+        patient: { name: 'Ms. Rodriguez', info: '45-year-old female', icon: '👩', status: 'guarded' },
+        title: 'Late Recognition',
+        feedback: { type: 'suboptimal', title: 'Rescued, But Delayed', text: 'PE recognized and treated with lytics. Delay resulted in prolonged inotropic support.' },
+        pearl: 'Pleuritic pain + dyspnea + hemoptysis + DVT risk = PE until proven otherwise.',
+        question: 'Continue:',
+        choices: [{ text: 'View Summary →', next: 'summary', optimal: true }]
+    },
+    'rodriguez_death': {
+        type: 'consequence', label: 'Fatal Outcome',
+        patient: { name: 'Ms. Rodriguez', info: '45-year-old female', icon: '👩', avatar: 'critical', status: 'deteriorating' },
+        title: 'Patient Death',
+        alert: { type: 'error', title: '💔 Cardiac Arrest', text: 'Continuing ACS management for PE resulted in death from obstructive shock.' },
+        content: '<p>Presentation was classic PE, not ACS. Key missed: pleuritic pain, hemoptysis, DVT, D-dimer, S1Q3T3.</p>',
+        question: 'Continue:',
+        choices: [{ text: 'View Summary →', next: 'summary', optimal: true }]
+    },
+    'rodriguez_late': {
+        type: 'recovery', label: 'Delayed',
+        patient: { name: 'Ms. Rodriguez', info: '45-year-old female', icon: '👩', status: 'guarded' },
+        title: 'PE Treated Late',
+        feedback: { type: 'suboptimal', title: 'Eventually Correct', text: 'PE recognized and treated. Brief pressor support needed due to delay.' },
+        question: 'Continue:',
+        choices: [{ text: 'View Summary →', next: 'summary', optimal: true }]
+    },
+    'rodriguez_rescue': {
+        type: 'recovery', label: 'Rescue',
+        patient: { name: 'Ms. Rodriguez', info: '45-year-old female', icon: '👩', status: 'guarded' },
+        title: 'Rescue Required',
+        feedback: { type: 'suboptimal', title: 'Required Escalation', text: 'Needed catheter-directed therapy due to deterioration from inadequate initial triage.' },
+        pearl: 'Troponin-positive PE needs close ICU monitoring—elevated troponin = higher risk.',
+        question: 'Complete:',
+        choices: [{ text: 'View Summary →', next: 'summary', optimal: true }]
+    },
+    'summary': {
+        type: 'decision', label: 'Final Review',
+        patient: { name: 'Summary', info: 'Key Principles', icon: '📋' },
+        title: 'Key Takeaways',
+        content: '<div class="clinical-pearl"><h4>💡 Core Principle</h4><p><strong>"Treat the patient, not the troponin."</strong> Clinical context determines management.</p></div><p><strong>Type 1 MI:</strong> Plaque rupture → ACS protocol, emergent PCI<br><strong>Type 2 MI:</strong> Supply-demand mismatch → Treat underlying cause<br><strong>PE + troponin:</strong> RV strain marker → Not ACS therapy</p>',
+        question: 'View your results:',
+        choices: [{ text: 'Complete Simulation', next: 'end', optimal: true }]
+    }
+};
+
+function startScenario() {
+    state.node = 'start'; state.optimal = 0; state.suboptimal = 0; state.history = []; state.decisions = 0;
+    document.getElementById('startScreen').classList.add('hidden');
+    document.getElementById('progressContainer').classList.remove('hidden');
+    document.getElementById('scenarioContainer').classList.remove('hidden');
+    render('start');
+}
+
+function render(id) {
+    if (id === 'end') { showResults(); return; }
+    const n = tree[id]; if (!n) return;
+    state.node = id;
+    const c = document.getElementById('scenarioContainer');
+    
+    let vitalsHTML = '';
+    if (n.vitals) {
+        vitalsHTML = '<div class="vitals-grid">' + Object.entries(n.vitals).map(([k,v]) => 
+            `<div class="vital-item ${v[1]}"><div class="vital-label">${k}</div><div class="vital-value">${v[0]}</div></div>`
+        ).join('') + '</div>';
+    }
+    
+    let labsHTML = '';
+    if (n.labs) {
+        labsHTML = '<div class="lab-results"><h4>Laboratory Values</h4>' + n.labs.map(l => 
+            `<div class="lab-item"><span class="lab-name">${l[0]}</span><span class="lab-value ${l[2]}">${l[1]}</span></div>`
+        ).join('') + '</div>';
+    }
+    
+    let ekgHTML = n.ekg ? `<div class="ekg-findings"><h4>📊 EKG</h4><p>${n.ekg}</p></div>` : '';
+    let alertHTML = n.alert ? `<div class="consequence-alert ${n.alert.type==='warning'?'warning':''}"><h4>${n.alert.title}</h4><p>${n.alert.text}</p></div>` : '';
+    let feedbackHTML = n.feedback ? `<div class="feedback ${n.feedback.type}"><div class="feedback-header"><div class="feedback-icon">${n.feedback.type==='correct'?'✓':'⚠'}</div><div class="feedback-title">${n.feedback.title}</div></div><p>${n.feedback.text}</p></div>` : '';
+    let pearlHTML = n.pearl ? `<div class="clinical-pearl"><h4>💡 Clinical Pearl</h4><p>${n.pearl}</p></div>` : '';
+    let statusHTML = n.patient.status ? `<div class="patient-status ${n.patient.status}">${n.patient.status.charAt(0).toUpperCase()+n.patient.status.slice(1)}</div>` : '';
+    let avatarClass = n.patient.avatar || '';
+    
+    c.innerHTML = `
+        <div class="scenario-card">
+            <div class="scenario-type ${n.type}">${n.label}</div>
+            <div class="patient-header">
+                <div class="patient-avatar ${avatarClass}">${n.patient.icon}</div>
+                <div class="patient-info"><h3>${n.patient.name}</h3><p>${n.patient.info}</p></div>
+                ${statusHTML}
+            </div>
+            ${feedbackHTML}
+            <div class="scenario-content">
+                <h2>${n.title}</h2>
+                ${alertHTML}
+                ${n.content}
+                ${vitalsHTML}
+                ${labsHTML}
+                ${ekgHTML}
+                ${pearlHTML}
+            </div>
+            <div class="scenario-content" style="margin-top:1.5rem;padding-top:1.5rem;border-top:1px solid var(--border-subtle);">
+                <h2>${n.question}</h2>
+                <div class="choices">
+                    ${n.choices.map((ch,i) => `<button class="choice-btn" onclick="choose(${i})"><span class="choice-letter">${String.fromCharCode(65+i)}</span>${ch.text}</button>`).join('')}
+                </div>
+            </div>
+        </div>`;
+    
+    document.getElementById('progressFill').style.width = Math.min((state.history.length/10)*100, 95) + '%';
+    window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function choose(i) {
+    const n = tree[state.node], ch = n.choices[i];
+    document.querySelectorAll('.choice-btn').forEach((b,j) => {
+        b.disabled = true;
+        if (j === i) {
+            b.style.borderColor = ch.optimal ? 'var(--accent-green)' : 'var(--accent-yellow)';
+            b.style.background = ch.optimal ? 'rgba(74,222,128,0.1)' : 'rgba(251,191,36,0.1)';
+        }
+    });
+    if (n.choices.length > 1) {
+        state.decisions++;
+        if (ch.optimal) state.optimal++; else state.suboptimal++;
+    }
+    state.history.push({ patient: n.patient.name, optimal: ch.optimal });
+    document.getElementById('optimalStat').textContent = 'Optimal: ' + state.optimal;
+    document.getElementById('suboptimalStat').textContent = 'Suboptimal: ' + state.suboptimal;
+    setTimeout(() => render(ch.next), 400);
+}
+
+function showResults() {
+    document.getElementById('progressContainer').classList.add('hidden');
+    document.getElementById('scenarioContainer').classList.add('hidden');
+    document.getElementById('resultsScreen').classList.remove('hidden');
+    
+    const pct = state.decisions > 0 ? Math.round((state.optimal/state.decisions)*100) : 0;
+    document.getElementById('finalScore').textContent = pct + '%';
+    document.getElementById('optimalCount').textContent = state.optimal;
+    document.getElementById('suboptimalCount').textContent = state.suboptimal;
+    document.getElementById('totalDecisions').textContent = state.decisions;
+    
+    const patients = {};
+    state.history.forEach(h => {
+        if (!patients[h.patient]) patients[h.patient] = [];
+        patients[h.patient].push(h.optimal);
+    });
+    let pathHTML = '<h4>Your Clinical Path</h4>';
+    Object.entries(patients).forEach(([p, arr]) => {
+        if (p === 'Summary') return;
+        const bad = arr.some(x => !x);
+        pathHTML += `<div class="path-item"><span class="path-icon">${bad?'⚠️':'✅'}</span><span class="path-text"><strong>${p}:</strong> ${bad?'Required course correction':'Optimal management'}</span></div>`;
+    });
+    document.getElementById('pathSummary').innerHTML = pathHTML;
+    
+    let msg = '';
+    if (pct >= 80) msg = '<div class="feedback correct"><div class="feedback-header"><div class="feedback-icon">🎉</div><div class="feedback-title">Excellent Clinical Reasoning</div></div><p>You demonstrated strong pattern recognition and appropriate decision-making across all cases.</p></div>';
+    else if (pct >= 50) msg = '<div class="feedback suboptimal"><div class="feedback-header"><div class="feedback-icon">📚</div><div class="feedback-title">Good Foundation</div></div><p>Solid understanding with some areas for improvement. Review the cases where complications occurred.</p></div>';
+    else msg = '<div class="feedback suboptimal"><div class="feedback-header"><div class="feedback-icon">📖</div><div class="feedback-title">Review Recommended</div></div><p>Focus on: STEMI recognition, when NOT to anticoagulate troponin, and differentiating PE from ACS.</p></div>';
+    document.getElementById('summaryFeedback').innerHTML = msg;
+}
+
+function restartScenario() {
+    document.getElementById('resultsScreen').classList.add('hidden');
+    document.getElementById('startScreen').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
